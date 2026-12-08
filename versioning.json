@@ -6,7 +6,7 @@
       "engines": {
         "extensionApi": "^2.2.0"
       },
-      "stage": "early_access",
+      "stage": "public",
       "platforms": ["win32"]
     },
     {
