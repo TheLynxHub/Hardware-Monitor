@@ -98,9 +98,10 @@ export class HardwareFlyoutView {
       }
     });
 
-    this.flyoutView.webContents.on('console-message', (_, level, message, line, sourceId) => {
-      if (level >= 2) {
-        console.error(`[HardwareFlyout] ${message} (line ${line}, ${sourceId})`);
+    this.flyoutView.webContents.on('console-message', details => {
+      if (details.level === 'warning' || details.level === 'error') {
+        const source = details.sourceId.startsWith('data:') ? 'data:text/html' : details.sourceId;
+        console.error(`[HardwareFlyout] ${details.message} (line ${details.lineNumber}, ${source})`);
       }
     });
 
@@ -139,6 +140,7 @@ export class HardwareFlyoutView {
 <html lang="en" style="background: transparent !important; background-color: transparent !important;">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline';">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
