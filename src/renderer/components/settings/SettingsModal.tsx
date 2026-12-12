@@ -1,13 +1,12 @@
 import {Button, Key, Modal, ScrollShadow, Spinner, Tabs, UseOverlayStateReturn} from '@heroui/react';
 import TabModal from '@lynx/components/TabModal';
 import {AppDispatch} from '@lynx/redux/store';
-import storageIpc from '@lynx_shared/ipc/storage';
 import {CpuBoltIcon, DisketteIcon, RestartIcon, SettingsMinimalisticIcon} from '@solar-icons/react/bold-duotone';
 import {AnimatePresence, motion} from 'framer-motion';
 import {useCallback, useMemo, useState} from 'react';
 import {useDispatch} from 'react-redux';
 
-import {HMONITOR_IPC_RESET_CONFIG, HMONITOR_STORAGE_ID} from '../../../cross/constants';
+import {HMONITOR_IPC_GET_CONFIG, HMONITOR_IPC_RESET_CONFIG} from '../../../cross/constants';
 import {DisplayStyle, MetricType, MonitoringSettings} from '../../../cross/types';
 import {toastHolder} from '../../classHolder';
 import {hmonitorActions, useHMonitorSelector} from '../../state/hmonitorSlice';
@@ -41,9 +40,12 @@ export default function SettingsModal({state}: SettingsModalProps) {
 
   const handleOpenChange = (value: boolean) => {
     if (!value) {
-      storageIpc.getCustom(HMONITOR_STORAGE_ID).then(savedSettings => {
-        if (savedSettings) dispatch(hmonitorActions.setConfig(savedSettings as MonitoringSettings));
-      });
+      window.electron.ipcRenderer
+        .invoke(HMONITOR_IPC_GET_CONFIG)
+        .then(savedSettings => {
+          if (savedSettings) dispatch(hmonitorActions.setConfig(savedSettings as MonitoringSettings));
+        })
+        .catch(err => console.error('Failed to reload hardware monitor config:', err));
     }
     state.setOpen(value);
   };

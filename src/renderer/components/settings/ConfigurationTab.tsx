@@ -83,14 +83,17 @@ export const ConfigurationTab = memo(
           onKeyDown={e => {
             if (e.key === 'Enter' || e.key === ' ') updateState('enabled', !enabled);
           }}
+          onClick={e => {
+            if ((e.target as HTMLElement).closest('label, input, button')) return;
+            updateState('enabled', !enabled);
+          }}
           className={
             'relative overflow-hidden rounded-3xl p-5  transition-all duration-200' +
             ' cursor-pointer flex items-center justify-between gap-4 select-none ' +
             (enabled ? 'bg-accent/10 border border-accent/30' : 'bg-surface-secondary opacity-80')
           }
           tabIndex={0}
-          role="button"
-          onClick={() => updateState('enabled', !enabled)}>
+          role="button">
           <div className="flex items-center gap-x-4">
             <div
               className={`size-12 rounded-full flex items-center justify-center shrink-0 transition-colors ${

@@ -15,6 +15,8 @@ import {
   HMONITOR_IPC_FLYOUT_MOUSE_EVENT,
   HMONITOR_IPC_FLYOUT_RESIZE,
   HMONITOR_IPC_FLYOUT_SET_RANGE,
+  HMONITOR_IPC_GET_CONFIG,
+  HMONITOR_IPC_GET_INITIAL_DATA,
   HMONITOR_IPC_HIDE_FLYOUT,
   HMONITOR_IPC_MONITORING_ERROR,
   HMONITOR_IPC_REFRESH_PUBLIC_NETWORK,
@@ -62,6 +64,8 @@ class HardwareMonitorService {
   private pingers: Pinger[] = [];
   private rediscoveryTimer?: ReturnType<typeof setTimeout>;
   private discoveryPromise?: Promise<void>;
+  private startMonitoringPromise?: Promise<void>;
+  private lastHardwareData?: Partial<HardwareDataReport> & HardwareReport;
   private cachedNetworkDetails: NetworkInterfaceDetails[] = [];
   private lastNetworkDetailsTime = 0;
 
@@ -345,7 +349,7 @@ class HardwareMonitorService {
         ...initialSettings,
         ...(storedConfig && {
           // Carry over old settings if they exist
-          enabled: storedConfig.enabled,
+          enabled: storedConfig.enabled ?? initialSettings.enabled,
           refreshInterval: storedConfig.refreshInterval,
           showSectionLabel: storedConfig.showSectionLabel,
           enabledMetrics: storedConfig.enabledMetrics, // Carry over old metric selections
@@ -522,9 +526,26 @@ class HardwareMonitorService {
     this.rediscoveryTimer = undefined;
   }
 
-  private async startMonitoring(): Promise<void> {
-    // Prevent starting if already running or misconfigured
-    if (this.hwMonitor || !this.config) {
+  private startMonitoring(): Promise<void> {
+    if (this.startMonitoringPromise) {
+      return this.startMonitoringPromise;
+    }
+
+    this.startMonitoringPromise = this.performStartMonitoring().finally(() => {
+      this.startMonitoringPromise = undefined;
+    });
+
+    return this.startMonitoringPromise;
+  }
+
+  private async performStartMonitoring(): Promise<void> {
+    // Wait for any in-flight hardware discovery so checkRequirements() does not race
+    if (this.discoveryPromise) {
+      await this.discoveryPromise.catch(() => {});
+    }
+
+    // Prevent starting if already running, disabled, or misconfigured
+    if (this.hwMonitor || !this.config || !this.config.enabled) {
       return;
     }
 
@@ -539,13 +560,23 @@ class HardwareMonitorService {
         }
       }
 
-      this.hwMonitor = new HardwareMonitor('error');
+      if (components.length === 0) {
+        return;
+      }
+
+      const monitor = new HardwareMonitor('error');
 
       // Ensure requirements are checked for this instance before starting
       const targetDir = join(app.getPath('downloads'), 'LynxHub');
-      await this.hwMonitor.checkRequirements(targetDir);
+      await monitor.checkRequirements(targetDir);
 
-      this.hwMonitor.on('data', (data: HardwareReport) => {
+      if (!this.config.enabled || this.hwMonitor) {
+        return;
+      }
+
+      this.hwMonitor = monitor;
+
+      monitor.on('data', (data: HardwareReport) => {
         if (this.config.enableHoverDetails) {
           hardwareTelemetryHistory.recordHardwareReport(data);
         }
@@ -562,21 +593,23 @@ class HardwareMonitorService {
           networkDetails: this.cachedNetworkDetails,
           publicNetwork: publicNetworkService.getCachedInfo(),
         };
+        this.lastHardwareData = reportWithRawSensors;
+        this.lastError = null;
         this.sendToRenderer(HMONITOR_IPC_DATA_UPDATE, reportWithRawSensors);
         void this.getNetworkDetails();
       });
 
-      this.hwMonitor.on('error', (error: MonitorError) => {
+      monitor.on('error', (error: MonitorError) => {
         console.error('Hardware Monitoring Error:', error.message, error.rawError ?? '');
+        this.lastError = error;
         this.sendToRenderer(HMONITOR_IPC_MONITORING_ERROR, error);
       });
 
       const intervalMs = (this.config.refreshInterval || 1) * 1000;
-
-      if (components.length > 0) {
-        this.hwMonitor.startTimed(intervalMs, components);
-      }
+      monitor.startTimed(intervalMs, components);
     } catch (error) {
+      this.hwMonitor = undefined;
+      this.lastError = error;
       console.error('Failed to start monitoring:', error);
       this.sendToRenderer(HMONITOR_IPC_MONITORING_ERROR, error);
     }
@@ -585,6 +618,7 @@ class HardwareMonitorService {
   private stopMonitoring(): void {
     this.hwMonitor?.stopTimed();
     this.hwMonitor = undefined;
+    this.lastHardwareData = undefined;
   }
 
   private updateConfig(newConfig: MonitoringSettings): void {
@@ -665,6 +699,13 @@ class HardwareMonitorService {
   }
 
   private registerIpcHandlers(): void {
+    ipcMain.handle(HMONITOR_IPC_GET_CONFIG, () => this.config);
+    ipcMain.handle(HMONITOR_IPC_GET_INITIAL_DATA, () => ({
+      data: this.config.enabled ? (this.lastHardwareData ?? null) : null,
+      publicNetwork: publicNetworkService.getCachedInfo() ?? null,
+      error: this.lastError ?? null,
+    }));
+
     ipcMain.on(HMONITOR_IPC_SET_CONFIG, (_, newConfig: string) => {
       // JSON serialization over IPC can turn undefined into null
       if (isNil(newConfig)) return;
