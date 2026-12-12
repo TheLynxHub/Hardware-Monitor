@@ -232,7 +232,7 @@ export class ProcessMonitorService {
       const {stdout} = await execFileAsync(
         'powershell.exe',
         ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', WIN_POWERSHELL_SCRIPT],
-        {timeout: 4500, maxBuffer: 1024 * 1024},
+        {timeout: 10000, maxBuffer: 1024 * 1024, windowsHide: true},
       );
 
       const parsed = JSON.parse(stdout.trim());
@@ -254,8 +254,8 @@ export class ProcessMonitorService {
         memory: normalize(parsed.memory),
         timestamp: Date.now(),
       };
-    } catch (err) {
-      console.error('[ProcessMonitorService] Windows sampling failed:', err);
+    } catch (err: any) {
+      console.warn('[ProcessMonitorService] Windows sampling failed:', err?.killed ? 'Timed out' : err?.message || err);
       return {
         cpu: [],
         gpu: [],
