@@ -2,92 +2,72 @@
   "versions": [
     {
       "version": "0.16.0",
-      "commit": "008691b",
       "engines": {
         "extensionApi": "^2.2.0"
       },
-      "stage": "public",
       "platforms": ["win32"]
     },
     {
       "version": "0.15.5",
-      "commit": "9ea9714",
       "engines": {
         "extensionApi": "^2.2.0"
       },
-      "stage": "public",
       "platforms": ["win32"]
     },
     {
       "version": "0.15.4",
-      "commit": "f68dad0",
       "engines": {
         "extensionApi": "^2.2.0"
       },
-      "stage": "public",
       "platforms": ["win32"]
     },
     {
       "version": "0.15.3",
-      "commit": "3a074a0",
       "engines": {
         "extensionApi": "^2.2.0"
       },
-      "stage": "public",
       "platforms": ["win32"]
     },
     {
       "version": "0.15.2",
-      "commit": "29cd2b0",
       "engines": {
         "extensionApi": "^2.2.0"
       },
-      "stage": "public",
       "platforms": ["win32"]
     },
     {
       "version": "0.15.1",
-      "commit": "32fa625",
       "engines": {
         "extensionApi": "^2.0.0"
       },
-      "stage": "public",
       "platforms": ["win32"]
     },
     {
       "version": "0.15.0",
-      "commit": "6486608",
       "engines": {
         "extensionApi": "^2.0.0"
       },
-      "stage": "public",
       "platforms": ["win32"]
     },
     {
       "version": "0.14.2",
-      "commit": "2291139",
       "engines": {
         "extensionApi": "^2.0.0"
       },
-      "stage": "public",
       "platforms": ["win32"]
     },
     {
       "version": "0.14.0",
-      "commit": "8b5feb5",
       "engines": {
         "extensionApi": "^1.0.0"
       },
-      "stage": "public",
       "platforms": ["win32"]
     },
     {
       "version": "0.13.0",
-      "commit": "8a9f12e",
       "engines": {
         "extensionApi": "^1.0.0"
       },
-      "stage": "public",
       "platforms": ["win32"]
     }
   ],
